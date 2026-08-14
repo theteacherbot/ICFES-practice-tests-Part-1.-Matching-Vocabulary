@@ -1,0 +1,4013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Engine Part 1 - Matching (Offline)</title>
+  <meta name="description" content="Simulador offline de ejercicios de Matching para la Parte 1 del examen Saber 11 Inglés">
+  
+  <!-- Font Integration -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <style>
+/* ==========================================
+   Exam Engine Part 1 - Offline Version
+   ========================================== */
+
+/* Design Tokens & Theme Variables */
+:root {
+  --font-family-title: 'Outfit', sans-serif;
+  --font-family-body: 'Plus Jakarta Sans', sans-serif;
+  
+  --color-emerald: #10b981;
+  --color-emerald-light: rgba(16, 185, 129, 0.15);
+  --color-emerald-border: rgba(16, 185, 129, 0.4);
+  
+  --color-rose: #f43f5e;
+  --color-rose-light: rgba(244, 63, 94, 0.15);
+  --color-rose-border: rgba(244, 63, 94, 0.4);
+  
+  --color-warning-amber: #d97706;
+  --color-warning-light: #fef3c7;
+  
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 20px;
+  
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12);
+  
+  --transition-normal: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: all 0.15s ease-out;
+}
+
+/* Dark Theme (Default) */
+.theme-slate-dark {
+  --bg-app: #0b0f19;
+  --bg-card: #131c2e;
+  --bg-card-hover: #1b263f;
+  --bg-input: #1b263f;
+  --border-color: #24324f;
+  
+  --text-main: #f3f4f6;
+  --text-muted: #9ca3af;
+  --text-inverse: #0b0f19;
+  
+  --color-primary: #6366f1;
+  --color-primary-hover: #4f46e5;
+  --color-primary-light: rgba(99, 102, 241, 0.15);
+  
+  --color-secondary: #0ea5e9;
+  --color-secondary-hover: #0284c7;
+  
+  --color-accent: #a855f7;
+  --color-accent-hover: #9333ea;
+  
+  --scrollbar-track: #0b0f19;
+  --scrollbar-thumb: #24324f;
+}
+
+/* Light Theme */
+.theme-slate-light {
+  --bg-app: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f5f9;
+  --bg-input: #f8fafc;
+  --border-color: #e2e8f0;
+  
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  
+  --color-primary: #4f46e5;
+  --color-primary-hover: #3730a3;
+  --color-primary-light: rgba(79, 70, 229, 0.08);
+  
+  --color-secondary: #0284c7;
+  --color-secondary-hover: #0369a1;
+  
+  --color-accent: #7e22ce;
+  --color-accent-hover: #6b21a8;
+  
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+}
+
+/* Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: var(--font-family-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition-normal);
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--border-radius-sm);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
+}
+
+/* Layout Containers */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Header */
+.main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  font-size: 48px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: pulse-glow 2s infinite alternate;
+}
+
+.logo-text h1 {
+  font-family: var(--font-family-title);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.logo-text p {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-icon {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-fast);
+}
+
+.btn-icon:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+/* Main Content Workspace */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 20px;
+}
+
+.part-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.part-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.part-title {
+  font-family: var(--font-family-title);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.part-instructions {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Exercise workspace area */
+.exercise-workspace {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-lg);
+  padding: 24px;
+  min-height: 400px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Exam Selector */
+.exam-selector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.exam-selector-section label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.exam-selector {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 12px;
+  border-radius: var(--border-radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: var(--transition-fast);
+  max-width: 400px;
+}
+
+.exam-selector:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+/* Timer and Progress Section */
+.timer-progress-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--bg-input);
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-family-title);
+  font-weight: 700;
+  font-size: 24px;
+}
+
+.timer-display.warning {
+  color: var(--color-warning-amber);
+}
+
+.timer-display.critical {
+  color: var(--color-rose);
+  animation: pulse-warning 1s infinite;
+}
+
+.progress-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+
+.progress-text {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.progress-bar-container {
+  flex: 1;
+  height: 8px;
+  background-color: var(--bg-card);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  transition: width 0.5s ease-out;
+}
+
+/* MATCHING COMPONENT STYLES */
+.matching-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+  height: 100%;
+}
+
+.matching-descriptions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.matching-desc-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  padding: 16px;
+  border-radius: var(--border-radius-md);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  transition: var(--transition-fast);
+}
+
+.matching-desc-card:hover {
+  border-color: var(--text-muted);
+}
+
+.matching-desc-card.example {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.matching-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-weight: 700;
+}
+
+.matching-num.example {
+  background: var(--color-primary);
+  color: var(--text-inverse);
+  border-color: var(--color-primary);
+}
+
+.matching-text {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.matching-select {
+  padding: 8px 12px;
+  min-width: 130px;
+  border-radius: var(--border-radius-sm);
+}
+
+.matching-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.matching-words-list {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  padding: 20px;
+  border-radius: var(--border-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: flex-start;
+  position: sticky;
+  top: 10px;
+}
+
+.matching-words-title {
+  font-family: var(--font-family-title);
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+}
+
+.matching-word-item {
+  font-family: var(--font-family-title);
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 14px;
+}
+
+.matching-word-item.correct {
+  border-color: var(--color-emerald);
+  background: var(--color-emerald-light);
+}
+
+/* Dropdown validation states */
+select.is-correct {
+  border-color: var(--color-emerald) !important;
+  background-color: var(--color-emerald-light) !important;
+  color: var(--text-main) !important;
+}
+
+select.is-incorrect {
+  border-color: var(--color-rose) !important;
+  background-color: var(--color-rose-light) !important;
+  color: var(--text-main) !important;
+}
+
+/* Footer & Action Panel */
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Button UI Components */
+.btn {
+  font-family: var(--font-family-title);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: var(--border-radius-md);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition-normal);
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: var(--text-inverse);
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+.btn-secondary {
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+.btn-secondary:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--text-muted);
+  transform: translateY(-2px);
+}
+
+.btn-accent {
+  background-color: var(--color-accent);
+  color: var(--text-inverse);
+}
+.btn-accent:hover {
+  background-color: var(--color-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+}
+
+/* Result Panel */
+.result-panel {
+  display: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-lg);
+  padding: 32px;
+  margin-top: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+.result-panel.active {
+  display: block;
+}
+
+.result-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.result-header h2 {
+  font-family: var(--font-family-title);
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.result-header p {
+  color: var(--text-muted);
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: var(--bg-input);
+  padding: 20px;
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.stat-card h3 {
+  font-size: 32px;
+  font-family: var(--font-family-title);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+}
+
+.stat-card p {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.performance-level {
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  padding: 16px;
+  border-radius: var(--border-radius-md);
+  margin-bottom: 32px;
+}
+
+.performance-level.excellent {
+  background: var(--color-emerald-light);
+  color: var(--color-emerald);
+  border: 1px solid var(--color-emerald-border);
+}
+
+.performance-level.good {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-light);
+}
+
+.performance-level.basic {
+  background: var(--color-warning-light);
+  color: var(--color-warning-amber);
+  border: 1px solid var(--color-warning-amber);
+}
+
+.performance-level.needs-improvement {
+  background: var(--color-rose-light);
+  color: var(--color-rose);
+  border: 1px solid var(--color-rose-border);
+}
+
+/* Review Section */
+.review-section {
+  margin-top: 32px;
+}
+
+.review-section h3 {
+  font-family: var(--font-family-title);
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+
+.review-item {
+  background: var(--bg-input);
+  padding: 16px;
+  border-radius: var(--border-radius-md);
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.review-item.correct {
+  border-color: var(--color-emerald);
+}
+
+.review-item.incorrect {
+  border-color: var(--color-rose);
+}
+
+.review-item.example {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.review-number {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.review-question {
+  margin-bottom: 8px;
+}
+
+.review-answer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.review-answer span {
+  font-size: 14px;
+}
+
+.review-explanation {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Animations */
+@keyframes pulse-glow {
+  0% { filter: drop-shadow(0 0 2px rgba(99, 102, 241, 0.4)); }
+  100% { filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.8)); }
+}
+
+@keyframes pulse-warning {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .matching-layout {
+    grid-template-columns: 1fr;
+  }
+  
+  .matching-words-list {
+    position: static;
+    width: 100%;
+  }
+  
+  .timer-progress-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .action-buttons {
+    justify-content: space-between;
+  }
+  
+  .action-buttons .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+  </style>
+</head>
+<body class="theme-slate-dark">
+  <!-- Main App Wrapper -->
+  <div class="app-container">
+    
+    <!-- Top Navigation Header -->
+    <header class="main-header">
+      <div class="header-logo">
+        <div class="logo-icon"></div>
+        <div class="logo-text">
+          <h1>📚ICFES practice tests⚡Part 1<br/>Matching Vocabulary</h1>
+          <p>Practice Saber 11 English </p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="btn-theme" class="btn-icon" title="Cambiar Tema" aria-label="Cambiar Tema">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Title and Instructions -->
+      <section class="part-info-section">
+        <div class="part-badge">Parte 1</div>
+        <h2 id="current-part-title" class="part-title">EN LAS OPCIONES, IDENTIFIQUE LA PALABRA CORRESPONDIENTE A LAS DESCRIPCIONES 1 A 5, SEGÚN EL EJEMPLO
+</h2>
+        <p id="current-part-instructions" class="part-instructions">Lea las descripciones de la columna de la izquierda (1 - 5). ¿Cuál palabra de la columna de la derecha (A - G) concuerda con cada descripción? La opción H se usa para el ejemplo. Sobran dos palabras. En la columna de la izquierda, seleccione la opción correcta A - G.</p>
+      </section>
+
+      <!-- Exam Selector -->
+      <section class="exam-selector-section">
+        <label for="exam-selector">Seleccionar Examen:</label>
+        <select id="exam-selector" class="exam-selector">
+          <option value="">-- Selecciona un examen --</option>
+        </select>
+      </section>
+
+      <!-- Timer and Progress -->
+      <section class="timer-progress-section" id="timer-progress-section">
+        <div class="timer-display" id="timer-display">05:00</div>
+        <div class="progress-info">
+          <span class="progress-text">Progreso: <span id="progress-text">0/5</span></span>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exercise Content Grid -->
+      <section class="exercise-workspace" id="exercise-workspace">
+        <div style="text-align: center; color: var(--text-muted); padding: 40px;">
+          <p>Selecciona un examen para comenzar</p>
+        </div>
+      </section>
+
+      <!-- Result Panel -->
+      <section class="result-panel" id="result-panel">
+        <div class="result-header">
+          <h2>📊 Resultados</h2>
+          <p id="result-exam-name">Examen completado</p>
+        </div>
+        
+        <div class="result-stats">
+          <div class="stat-card">
+            <h3 id="stat-correct">0</h3>
+            <p>Aciertos</p>
+          </div>
+          <div class="stat-card">
+            <h3 id="stat-incorrect">0</h3>
+            <p>Errores</p>
+          </div>
+          <div class="stat-card">
+            <h3 id="stat-percentage">0%</h3>
+            <p>Porcentaje</p>
+          </div>
+          <div class="stat-card">
+            <h3 id="stat-time">00:00</h3>
+            <p>Tiempo</p>
+          </div>
+        </div>
+        
+        <div class="performance-level" id="performance-level">
+          Desempeño
+        </div>
+        
+        <div class="review-section" id="review-section">
+          <h3>📝 Revisión Detallada</h3>
+          <div id="review-items"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Actions Panel -->
+    <footer class="app-footer">
+      <div class="action-buttons">
+        <button id="btn-new-exam" class="btn btn-accent">
+          <span>✨</span> Nuevo Examen
+        </button>
+        <button id="btn-export-pdf" class="btn btn-secondary">
+          <span>⬇️</span> Exportar PDF
+        </button>
+      </div><br/>
+      <p style="text-align: right; font-size: 9px;">Herramienta diseñada por el profesor <b>Édgar Herrera</b> con el apoyo de la IA agéntica <b><a href="https://devin.ai/desktop"> Windsurf </a></b></p>
+    </footer>
+ 
+  </div>
+
+  <script>
+// ==========================================
+// Exam Engine Part 1 - Offline Version
+// ==========================================
+
+// Application State
+const state = {
+  currentExam: null,
+  userAnswers: {},
+  answeredQuestions: new Set(),
+  timerInterval: null,
+  timeRemaining: 300, // 5 minutes in seconds
+  examFinished: false,
+  theme: 'dark'
+};
+
+// DOM Elements
+const el = {
+  examSelector: document.getElementById('exam-selector'),
+  exerciseWorkspace: document.getElementById('exercise-workspace'),
+  timerDisplay: document.getElementById('timer-display'),
+  progressText: document.getElementById('progress-text'),
+  progressFill: document.getElementById('progress-fill'),
+  resultPanel: document.getElementById('result-panel'),
+  resultExamName: document.getElementById('result-exam-name'),
+  statCorrect: document.getElementById('stat-correct'),
+  statIncorrect: document.getElementById('stat-incorrect'),
+  statPercentage: document.getElementById('stat-percentage'),
+  statTime: document.getElementById('stat-time'),
+  performanceLevel: document.getElementById('performance-level'),
+  reviewSection: document.getElementById('review-section'),
+  reviewItems: document.getElementById('review-items'),
+  btnTheme: document.getElementById('btn-theme'),
+  btnNewExam: document.getElementById('btn-new-exam'),
+  btnExportPdf: document.getElementById('btn-export-pdf')
+};
+
+// ==========================================
+// EXAM DATABASE - 50 LOCAL EXAMS
+// ==========================================
+
+const exams = [
+  {
+    id: 1,
+    theme: "Daily Life",
+    title: "Daily Life",
+    example: {
+      id: 0,
+      prompt: "People use this to clean their teeth every morning and night.",
+      answer: "H",
+      explanation: "Toothbrush is used for cleaning teeth daily."
+    },
+    wordBank: [
+      { id: "A", text: "alarm clock" },
+      { id: "B", text: "bed" },
+      { id: "C", text: "breakfast" },
+      { id: "D", text: "shower" },
+      { id: "E", text: "mirror" },
+      { id: "F", text: "towel" },
+      { id: "G", text: "soap" },
+      { id: "H", text: "toothbrush" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "You sleep on this every night.",
+        answer: "B",
+        explanation: "A bed is where people sleep."
+      },
+      {
+        id: 2,
+        prompt: "This makes a loud sound to wake you up in the morning.",
+        answer: "A",
+        explanation: "An alarm clock wakes people up."
+      },
+      {
+        id: 3,
+        prompt: "You eat this first meal of the day.",
+        answer: "C",
+        explanation: "Breakfast is the first meal."
+      },
+      {
+        id: 4,
+        prompt: "You stand under this to wash your body with water.",
+        answer: "D",
+        explanation: "A shower is used for washing the body."
+      },
+      {
+        id: 5,
+        prompt: "You look at your reflection in this.",
+        answer: "E",
+        explanation: "A mirror shows your reflection."
+      }
+    ]
+  },
+  {
+    id: 2,
+    theme: "Education",
+    title: "Education",
+    example: {
+      id: 0,
+      prompt: "Students write with this tool on paper.",
+      answer: "H",
+      explanation: "A pencil is used for writing."
+    },
+    wordBank: [
+      { id: "A", text: "backpack" },
+      { id: "B", text: "notebook" },
+      { id: "C", text: "eraser" },
+      { id: "D", text: "ruler" },
+      { id: "E", text: "textbook" },
+      { id: "F", text: "calculator" },
+      { id: "G", text: "scissors" },
+      { id: "H", text: "pencil" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "You carry your books and supplies in this.",
+        answer: "A",
+        explanation: "A backpack carries school supplies."
+      },
+      {
+        id: 2,
+        prompt: "You take notes in this during class.",
+        answer: "B",
+        explanation: "A notebook is for taking notes."
+      },
+      {
+        id: 3,
+        prompt: "This removes mistakes you make with pencil.",
+        answer: "C",
+        explanation: "An eraser removes pencil marks."
+      },
+      {
+        id: 4,
+        prompt: "You measure straight lines with this.",
+        answer: "D",
+        explanation: "A ruler measures straight lines."
+      },
+      {
+        id: 5,
+        prompt: "You read this to learn about a subject.",
+        answer: "E",
+        explanation: "A textbook contains educational content."
+      }
+    ]
+  },
+  {
+    id: 3,
+    theme: "Technology",
+    title: "Technology",
+    example: {
+      id: 0,
+      prompt: "You use this device to make phone calls.",
+      answer: "H",
+      explanation: "A smartphone is used for calls."
+    },
+    wordBank: [
+      { id: "A", text: "laptop" },
+      { id: "B", text: "tablet" },
+      { id: "C", text: "keyboard" },
+      { id: "D", text: "mouse" },
+      { id: "E", text: "headphones" },
+      { id: "F", text: "speaker" },
+      { id: "G", text: "camera" },
+      { id: "H", text: "smartphone" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This portable computer you can use anywhere.",
+        answer: "A",
+        explanation: "A laptop is a portable computer."
+      },
+      {
+        id: 2,
+        prompt: "You type on this to enter text into a computer.",
+        answer: "C",
+        explanation: "A keyboard is for typing."
+      },
+      {
+        id: 3,
+        prompt: "You move this to control the cursor on screen.",
+        answer: "D",
+        explanation: "A mouse controls the cursor."
+      },
+      {
+        id: 4,
+        prompt: "You wear these on your ears to listen to music privately.",
+        answer: "E",
+        explanation: "Headphones are for private listening."
+      },
+      {
+        id: 5,
+        prompt: "This device takes photos and videos.",
+        answer: "G",
+        explanation: "A camera captures images."
+      }
+    ]
+  },
+  {
+    id: 4,
+    theme: "Environment",
+    title: "Environment",
+    example: {
+      id: 0,
+      prompt: "Trees produce this gas that humans need to breathe.",
+      answer: "H",
+      explanation: "Oxygen is produced by trees."
+    },
+    wordBank: [
+      { id: "A", text: "recycle" },
+      { id: "B", text: "pollution" },
+      { id: "C", text: "forest" },
+      { id: "D", text: "ocean" },
+      { id: "E", text: "energy" },
+      { id: "F", text: "climate" },
+      { id: "G", text: "nature" },
+      { id: "H", text: "oxygen" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "You do this with plastic bottles to help the environment.",
+        answer: "A",
+        explanation: "Recycling helps the environment."
+      },
+      {
+        id: 2,
+        prompt: "This large area with many trees is home to wildlife.",
+        answer: "C",
+        explanation: "A forest contains many trees."
+      },
+      {
+        id: 3,
+        prompt: "This vast body of salt water covers most of Earth.",
+        answer: "D",
+        explanation: "The ocean is a large body of water."
+      },
+      {
+        id: 4,
+        prompt: "This is the weather pattern of a region over time.",
+        answer: "F",
+        explanation: "Climate refers to long-term weather patterns."
+      },
+      {
+        id: 5,
+        prompt: "Plants, animals, and landscapes make up this.",
+        answer: "G",
+        explanation: "Nature includes plants and animals."
+      }
+    ]
+  },
+  {
+    id: 5,
+    theme: "Health",
+    title: "Health",
+    example: {
+      id: 0,
+      prompt: "Doctors give this medicine when you are sick.",
+      answer: "H",
+      explanation: "Medicine treats illnesses."
+    },
+    wordBank: [
+      { id: "A", text: "hospital" },
+      { id: "B", text: "doctor" },
+      { id: "C", text: "nurse" },
+      { id: "D", text: "medicine" },
+      { id: "E", text: "exercise" },
+      { id: "F", text: "vitamins" },
+      { id: "G", text: "sleep" },
+      { id: "H", text: "prescription" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This is where people go when they are very sick or injured.",
+        answer: "A",
+        explanation: "A hospital treats sick people."
+      },
+      {
+        id: 2,
+        prompt: "This medical professional treats patients.",
+        answer: "B",
+        explanation: "A doctor provides medical care."
+      },
+      {
+        id: 3,
+        prompt: "Physical activity that keeps your body healthy.",
+        answer: "E",
+        explanation: "Exercise maintains physical health."
+      },
+      {
+        id: 4,
+        prompt: "These nutrients help your body function properly.",
+        answer: "F",
+        explanation: "Vitamins are essential nutrients."
+      },
+      {
+        id: 5,
+        prompt: "Your body needs this rest to recover and stay healthy.",
+        answer: "G",
+        explanation: "Sleep is essential for health."
+      }
+    ]
+  },
+  {
+    id: 6,
+    theme: "Sports",
+    title: "Sports",
+    example: {
+      id: 0,
+      prompt: "Players kick this ball into a goal in soccer.",
+      answer: "H",
+      explanation: "A soccer ball is kicked in soccer."
+    },
+    wordBank: [
+      { id: "A", text: "basketball" },
+      { id: "B", text: "tennis" },
+      { id: "C", text: "swimming" },
+      { id: "D", text: "running" },
+      { id: "E", text: "gym" },
+      { id: "F", text: "coach" },
+      { id: "G", text: "team" },
+      { id: "H", text: "soccer ball" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "Players shoot this ball through a high hoop.",
+        answer: "A",
+        explanation: "Basketball is played with a hoop."
+      },
+      {
+        id: 2,
+        prompt: "Players hit a ball over a net with rackets.",
+        answer: "B",
+        explanation: "Tennis uses rackets and a net."
+      },
+      {
+        id: 3,
+        prompt: "This sport takes place in water.",
+        answer: "C",
+        explanation: "Swimming is a water sport."
+      },
+      {
+        id: 4,
+        prompt: "This person trains athletes for competition.",
+        answer: "F",
+        explanation: "A coach trains athletes."
+      },
+      {
+        id: 5,
+        prompt: "A group of players who compete together.",
+        answer: "G",
+        explanation: "A team competes together."
+      }
+    ]
+  },
+  {
+    id: 7,
+    theme: "Travel",
+    title: "Travel",
+    example: {
+      id: 0,
+      prompt: "You show this document when you travel to another country.",
+      answer: "H",
+      explanation: "A passport is required for international travel."
+    },
+    wordBank: [
+      { id: "A", text: "suitcase" },
+      { id: "B", text: "airport" },
+      { id: "C", text: "hotel" },
+      { id: "D", text: "ticket" },
+      { id: "E", text: "map" },
+      { id: "F", text: "camera" },
+      { id: "G", text: "souvenir" },
+      { id: "H", text: "passport" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "You pack your clothes in this for a trip.",
+        answer: "A",
+        explanation: "A suitcase holds clothes for travel."
+      },
+      {
+        id: 2,
+        prompt: "This is where planes take off and land.",
+        answer: "B",
+        explanation: "An airport is for air travel."
+      },
+      {
+        id: 3,
+        prompt: "You stay in this place when visiting a city.",
+        answer: "C",
+        explanation: "A hotel provides accommodation."
+      },
+      {
+        id: 4,
+        prompt: "This shows you where places are located.",
+        answer: "E",
+        explanation: "A map shows locations."
+      },
+      {
+        id: 5,
+        prompt: "You buy this to remember your trip.",
+        answer: "G",
+        explanation: "A souvenir is a trip memento."
+      }
+    ]
+  },
+  {
+    id: 8,
+    theme: "Culture",
+    title: "Culture",
+    example: {
+      id: 0,
+      prompt: "This celebration happens at the same time every year.",
+      answer: "H",
+      explanation: "A festival is an annual celebration."
+    },
+    wordBank: [
+      { id: "A", text: "tradition" },
+      { id: "B", text: "music" },
+      { id: "C", text: "dance" },
+      { id: "D", text: "art" },
+      { id: "E", text: "language" },
+      { id: "F", text: "food" },
+      { id: "G", text: "clothing" },
+      { id: "H", text: "festival" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This is something people have done for many years.",
+        answer: "A",
+        explanation: "A tradition is a long-standing custom."
+      },
+      {
+        id: 2,
+        prompt: "People express themselves through this sound art form.",
+        answer: "B",
+        explanation: "Music is an art form using sound."
+      },
+      {
+        id: 3,
+        prompt: "People move their bodies to express feelings.",
+        answer: "C",
+        explanation: "Dance is body movement expression."
+      },
+      {
+        id: 4,
+        prompt: "People communicate using this system of words.",
+        answer: "E",
+        explanation: "Language is a communication system."
+      },
+      {
+        id: 5,
+        prompt: "Different cultures have unique dishes of this.",
+        answer: "F",
+        explanation: "Food varies by culture."
+      }
+    ]
+  },
+  {
+    id: 9,
+    theme: "Food",
+    title: "Food",
+    example: {
+      id: 0,
+      prompt: "This comes from cows and people drink it.",
+      answer: "H",
+      explanation: "Milk is a dairy product from cows."
+    },
+    wordBank: [
+      { id: "A", text: "bread" },
+      { id: "B", text: "fruit" },
+      { id: "C", text: "vegetable" },
+      { id: "D", text: "meat" },
+      { id: "E", text: "fish" },
+      { id: "F", text: "rice" },
+      { id: "G", text: "pasta" },
+      { id: "H", text: "milk" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This baked food is made from flour and often eaten with meals.",
+        answer: "A",
+        explanation: "Bread is baked from flour."
+      },
+      {
+        id: 2,
+        prompt: "These sweet foods grow on trees and plants.",
+        answer: "B",
+        explanation: "Fruit grows on plants."
+      },
+      {
+        id: 3,
+        prompt: "This food comes from animals and is a protein source.",
+        answer: "D",
+        explanation: "Meat is animal protein."
+      },
+      {
+        id: 4,
+        prompt: "This grain is a staple food in many Asian countries.",
+        answer: "F",
+        explanation: "Rice is a staple grain."
+      },
+      {
+        id: 5,
+        prompt: "This Italian food is made from wheat and water.",
+        answer: "G",
+        explanation: "Pasta is Italian wheat food."
+      }
+    ]
+  },
+  {
+    id: 10,
+    theme: "Nature",
+    title: "Nature",
+    example: {
+      id: 0,
+      prompt: "This appears in the sky during the day and gives light.",
+      answer: "H",
+      explanation: "The sun provides daylight."
+    },
+    wordBank: [
+      { id: "A", text: "mountain" },
+      { id: "B", text: "river" },
+      { id: "C", text: "flower" },
+      { id: "D", text: "tree" },
+      { id: "E", text: "bird" },
+      { id: "F", text: "butterfly" },
+      { id: "G", text: "rain" },
+      { id: "H", text: "sun" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This high landform rises above surrounding land.",
+        answer: "A",
+        explanation: "A mountain is high land."
+      },
+      {
+        id: 2,
+        prompt: "This flowing water moves from high to low ground.",
+        answer: "B",
+        explanation: "A river flows downhill."
+      },
+      {
+        id: 3,
+        prompt: "This plant has colorful petals and smells nice.",
+        answer: "C",
+        explanation: "A flower has colorful petals."
+      },
+      {
+        id: 4,
+        prompt: "This animal has wings and can fly in the sky.",
+        answer: "E",
+        explanation: "A bird can fly."
+      },
+      {
+        id: 5,
+        prompt: "This insect has colorful wings and flies from flower to flower.",
+        answer: "F",
+        explanation: "A butterfly has colorful wings."
+      }
+    ]
+  },
+  {
+    id: 11,
+    theme: "Science",
+    title: "Science",
+    example: {
+      id: 0,
+      prompt: "Scientists use this tool to see very small things like cells.",
+      answer: "H",
+      explanation: "A microscope magnifies small objects."
+    },
+    wordBank: [
+      { id: "A", text: "telescope" },
+      { id: "B", text: "microscope" },
+      { id: "C", text: "beaker" },
+      { id: "D", text: "thermometer" },
+      { id: "E", text: "magnet" },
+      { id: "F", text: "scale" },
+      { id: "G", text: "lens" },
+      { id: "H", text: "microscope" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This instrument helps you see distant stars and planets.",
+        answer: "A",
+        explanation: "A telescope sees distant objects."
+      },
+      {
+        id: 2,
+        prompt: "Scientists use this container to mix liquids in experiments.",
+        answer: "C",
+        explanation: "A beaker holds liquids."
+      },
+      {
+        id: 3,
+        prompt: "This tool measures temperature.",
+        answer: "D",
+        explanation: "A thermometer measures temperature."
+      },
+      {
+        id: 4,
+        prompt: "This object attracts iron and steel.",
+        answer: "E",
+        explanation: "A magnet attracts metals."
+      },
+      {
+        id: 5,
+        prompt: "This tool measures the weight of objects.",
+        answer: "F",
+        explanation: "A scale measures weight."
+      }
+    ]
+  },
+  {
+    id: 12,
+    theme: "History",
+    title: "History",
+    example: {
+      id: 0,
+      prompt: "This building contains old documents and objects from the past.",
+      answer: "H",
+      explanation: "A museum preserves history."
+    },
+    wordBank: [
+      { id: "A", text: "king" },
+      { id: "B", text: "queen" },
+      { id: "C", text: "castle" },
+      { id: "D", text: "war" },
+      { id: "E", text: "peace" },
+      { id: "F", text: "empire" },
+      { id: "G", text: "dynasty" },
+      { id: "H", text: "museum" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This male ruler governed a kingdom in the past.",
+        answer: "A",
+        explanation: "A king ruled a kingdom."
+      },
+      {
+        id: 2,
+        prompt: "This fortified building protected people in medieval times.",
+        answer: "C",
+        explanation: "A castle was a fortified building."
+      },
+      {
+        id: 3,
+        prompt: "This conflict between nations involved fighting.",
+        answer: "D",
+        explanation: "War is armed conflict."
+      },
+      {
+        id: 4,
+        prompt: "This period without conflict allows nations to cooperate.",
+        answer: "E",
+        explanation: "Peace is absence of war."
+      },
+      {
+        id: 5,
+        prompt: "This large territory was ruled by an emperor.",
+        answer: "F",
+        explanation: "An empire is a large territory."
+      }
+    ]
+  },
+  {
+    id: 13,
+    theme: "Art",
+    title: "Art",
+    example: {
+      id: 0,
+      prompt: "Artists use this tool to paint on canvas.",
+      answer: "H",
+      explanation: "A brush is used for painting."
+    },
+    wordBank: [
+      { id: "A", text: "canvas" },
+      { id: "B", text: "paint" },
+      { id: "C", text: "sculpture" },
+      { id: "D", text: "sketch" },
+      { id: "E", text: "gallery" },
+      { id: "F", text: "museum" },
+      { id: "G", text: "artist" },
+      { id: "H", text: "brush" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This fabric surface is used for painting.",
+        answer: "A",
+        explanation: "Canvas is a painting surface."
+      },
+      {
+        id: 2,
+        prompt: "This colored liquid is applied to surfaces.",
+        answer: "B",
+        explanation: "Paint is colored liquid."
+      },
+      {
+        id: 3,
+        prompt: "This three-dimensional artwork is made by carving or modeling.",
+        answer: "C",
+        explanation: "Sculpture is 3D art."
+      },
+      {
+        id: 4,
+        prompt: "This quick drawing captures the basic idea of something.",
+        answer: "D",
+        explanation: "A sketch is a quick drawing."
+      },
+      {
+        id: 5,
+        prompt: "This place displays artworks for the public to see.",
+        answer: "E",
+        explanation: "A gallery displays art."
+      }
+    ]
+  },
+  {
+    id: 14,
+    theme: "Music",
+    title: "Music",
+    example: {
+      id: 0,
+      prompt: "Musicians play this instrument with keys like a piano.",
+      answer: "H",
+      explanation: "A keyboard has keys like a piano."
+    },
+    wordBank: [
+      { id: "A", text: "guitar" },
+      { id: "B", text: "drums" },
+      { id: "C", text: "violin" },
+      { id: "D", text: "flute" },
+      { id: "E", text: "singer" },
+      { id: "F", text: "song" },
+      { id: "G", text: "concert" },
+      { id: "H", text: "keyboard" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This string instrument has six strings and is played with fingers.",
+        answer: "A",
+        explanation: "A guitar has six strings."
+      },
+      {
+        id: 2,
+        prompt: "These percussion instruments create rhythm when hit.",
+        answer: "B",
+        explanation: "Drums are percussion instruments."
+      },
+      {
+        id: 3,
+        prompt: "This	string instrument is played with a bow.",
+        answer: "C",
+        explanation: "A violin is played with a bow."
+      },
+      {
+        id: 4,
+        prompt: "This wind instrument is played by blowing air.",
+        answer: "D",
+        explanation: "A flute is a wind instrument."
+      },
+      {
+        id: 5,
+        prompt: "This person uses their voice to perform music.",
+        answer: "E",
+        explanation: "A singer uses their voice."
+      }
+    ]
+  },
+  {
+    id: 15,
+    theme: "Literature",
+    title: "Literature",
+    example: {
+      id: 0,
+      prompt: "This long written story tells about characters and events.",
+      answer: "H",
+      explanation: "A novel is a long story."
+    },
+    wordBank: [
+      { id: "A", text: "poem" },
+      { id: "B", text: "story" },
+      { id: "C", text: "author" },
+      { id: "D", text: "book" },
+      { id: "E", text: "library" },
+      { id: "F", text: "character" },
+      { id: "G", text: "plot" },
+      { id: "H", text: "novel" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This short writing expresses feelings and uses rhythm.",
+        answer: "A",
+        explanation: "A poem expresses feelings."
+      },
+      {
+        id: 2,
+        prompt: "This person writes books and stories.",
+        answer: "C",
+        explanation: "An author writes books."
+      },
+      {
+        id: 3,
+        prompt: "This object contains written pages bound together.",
+        answer: "D",
+        explanation: "A book has bound pages."
+      },
+      {
+        id: 4,
+        prompt: "This place has many books for people to read.",
+        answer: "E",
+        explanation: "A library has books."
+      },
+      {
+        id: 5,
+        prompt: "This person in a story has a role and personality.",
+        answer: "F",
+        explanation: "A character is in a story."
+      }
+    ]
+  },
+  {
+    id: 16,
+    theme: "Geography",
+    title: "Geography",
+    example: {
+      id: 0,
+      prompt: "This large body of land is surrounded by water.",
+      answer: "H",
+      explanation: "An island is land surrounded by water."
+    },
+    wordBank: [
+      { id: "A", text: "continent" },
+      { id: "B", text: "country" },
+      { id: "C", text: "city" },
+      { id: "D", text: "river" },
+      { id: "E", text: "mountain" },
+      { id: "F", text: "valley" },
+      { id: "G", text: "desert" },
+      { id: "H", text: "island" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This very large landmass contains many countries.",
+        answer: "A",
+        explanation: "A continent is a large landmass."
+      },
+      {
+        id: 2,
+        prompt: "This nation has its own government and borders.",
+        answer: "B",
+        explanation: "A country is a nation."
+      },
+      {
+        id: 3,
+        prompt: "This large urban area has many buildings and people.",
+        answer: "C",
+        explanation: "A city is urban area."
+      },
+      {
+        id: 4,
+        prompt: "This low area between mountains or hills.",
+        answer: "F",
+        explanation: "A valley is between mountains."
+      },
+      {
+        id: 5,
+        prompt: "This dry area has very little rainfall.",
+        answer: "G",
+        explanation: "A desert is dry."
+      }
+    ]
+  },
+  {
+    id: 17,
+    theme: "Weather",
+    title: "Weather",
+    example: {
+      id: 0,
+      prompt: "Water falls from clouds in this form.",
+      answer: "H",
+      explanation: "Rain is water from clouds."
+    },
+    wordBank: [
+      { id: "A", text: "snow" },
+      { id: "B", text: "wind" },
+      { id: "C", text: "cloud" },
+      { id: "D", text: "storm" },
+      { id: "E", text: "temperature" },
+      { id: "F", text: "humidity" },
+      { id: "G", text: "forecast" },
+      { id: "H", text: "rain" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This frozen precipitation falls when it's very cold.",
+        answer: "A",
+        explanation: "Snow is frozen precipitation."
+      },
+      {
+        id: 2,
+        prompt: "This moving air can be gentle or strong.",
+        answer: "B",
+        explanation: "Wind is moving air."
+      },
+      {
+        id: 3,
+        prompt: "This white mass in the sky contains water droplets.",
+        answer: "C",
+        explanation: "A cloud contains water."
+      },
+      {
+        id: 4,
+        prompt: "This severe weather has thunder and lightning.",
+        answer: "D",
+        explanation: "A storm has thunder."
+      },
+      {
+        id: 5,
+        prompt: "This prediction tells what weather will happen.",
+        answer: "G",
+        explanation: "A forecast predicts weather."
+      }
+    ]
+  },
+  {
+    id: 18,
+    theme: "Animals",
+    title: "Animals",
+    example: {
+      id: 0,
+      prompt: "This animal has a long trunk and large ears.",
+      answer: "H",
+      explanation: "An elephant has a trunk."
+    },
+    wordBank: [
+      { id: "A", text: "lion" },
+      { id: "B", text: "tiger" },
+      { id: "C", text: "bear" },
+      { id: "D", text: "wolf" },
+      { id: "E", text: "eagle" },
+      { id: "F", text: "dolphin" },
+      { id: "G", text: "shark" },
+      { id: "H", text: "elephant" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This big cat is the king of the jungle.",
+        answer: "A",
+        explanation: "A lion is king of jungle."
+      },
+      {
+        id: 2,
+        prompt: "This striped big cat lives in Asia.",
+        answer: "B",
+        explanation: "A tiger has stripes."
+      },
+      {
+        id: 3,
+        prompt: "This large animal can be brown or white and hibernates.",
+        answer: "C",
+        explanation: "A bear hibernates."
+      },
+      {
+        id: 4,
+        prompt: "This bird of prey has excellent vision.",
+        answer: "E",
+        explanation: "An eagle has good vision."
+      },
+      {
+        id: 5,
+        prompt: "This intelligent sea mammal lives in the ocean.",
+        answer: "F",
+        explanation: "A dolphin is intelligent."
+      }
+    ]
+  },
+  {
+    id: 19,
+    theme: "Plants",
+    title: "Plants",
+    example: {
+      id: 0,
+      prompt: "This tall plant has a trunk and leaves.",
+      answer: "H",
+      explanation: "A tree has a trunk."
+    },
+    wordBank: [
+      { id: "A", text: "flower" },
+      { id: "B", text: "grass" },
+      { id: "C", text: "bush" },
+      { id: "D", text: "vine" },
+      { id: "E", text: "root" },
+      { id: "F", text: "leaf" },
+      { id: "G", text: "seed" },
+      { id: "H", text: "tree" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This colorful part of a plant blooms.",
+        answer: "A",
+        explanation: "A flower blooms."
+      },
+      {
+        id: 2,
+        prompt: "This green plant covers the ground in lawns.",
+        answer: "B",
+        explanation: "Grass covers ground."
+      },
+      {
+        id: 3,
+        prompt: "This woody plant is smaller than a tree.",
+        answer: "C",
+        explanation: "A bush is smaller than tree."
+      },
+      {
+        id: 4,
+        prompt: "This part of the plant absorbs water from soil.",
+        answer: "E",
+        explanation: "Roots absorb water."
+      },
+      {
+        id: 5,
+        prompt: "This flat green part makes food for the plant.",
+        answer: "F",
+        explanation: "Leaves make food."
+      }
+    ]
+  },
+  {
+    id: 20,
+    theme: "Space",
+    title: "Space",
+    example: {
+      id: 0,
+      prompt: "This celestial body orbits the Earth.",
+      answer: "H",
+      explanation: "The Moon orbits Earth."
+    },
+    wordBank: [
+      { id: "A", text: "star" },
+      { id: "B", text: "planet" },
+      { id: "C", text: "galaxy" },
+      { id: "D", text: "comet" },
+      { id: "E", text: "asteroid" },
+      { id: "F", text: "astronaut" },
+      { id: "G", text: "rocket" },
+      { id: "H", text: "moon" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This bright object produces its own light and heat.",
+        answer: "A",
+        explanation: "A star produces light."
+      },
+      {
+        id: 2,
+        prompt: "This large body orbits a star like the Sun.",
+        answer: "B",
+        explanation: "A planet orbits a star."
+      },
+      {
+        id: 3,
+        prompt: "This huge system contains billions of stars.",
+        answer: "C",
+        explanation: "A galaxy has stars."
+      },
+      {
+        id: 4,
+        prompt: "This space rock has a tail when near the Sun.",
+        answer: "D",
+        explanation: "A comet has a tail."
+      },
+      {
+        id: 5,
+        prompt: "This person travels to space.",
+        answer: "F",
+        explanation: "An astronaut travels to space."
+      }
+    ]
+  },
+  {
+    id: 21,
+    theme: "Transportation",
+    title: "Transportation",
+    example: {
+      id: 0,
+      prompt: "This vehicle has two wheels and people ride it.",
+      answer: "H",
+      explanation: "A bicycle has two wheels."
+    },
+    wordBank: [
+      { id: "A", text: "car" },
+      { id: "B", text: "bus" },
+      { id: "C", text: "train" },
+      { id: "D", text: "airplane" },
+      { id: "E", text: "boat" },
+      { id: "F", text: "subway" },
+      { id: "G", text: "truck" },
+      { id: "H", text: "bicycle" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This vehicle carries people on roads and has four wheels.",
+        answer: "A",
+        explanation: "A car has four wheels."
+      },
+      {
+        id: 2,
+        prompt: "This large vehicle carries many passengers on roads.",
+        answer: "B",
+        explanation: "A bus carries passengers."
+      },
+      {
+        id: 3,
+        prompt: "This vehicle travels on rails and carries many people.",
+        answer: "C",
+        explanation: "A train travels on rails."
+      },
+      {
+        id: 4,
+        prompt: "This flying vehicle travels through the air.",
+        answer: "D",
+        explanation: "An airplane flies."
+      },
+      {
+        id: 5,
+        prompt: "This vehicle travels on water.",
+        answer: "E",
+        explanation: "A boat travels on water."
+      }
+    ]
+  },
+  {
+    id: 22,
+    theme: "Communication",
+    title: "Communication",
+    example: {
+      id: 0,
+      prompt: "People use this device to call others from anywhere.",
+      answer: "H",
+      explanation: "A phone is used for calling."
+    },
+    wordBank: [
+      { id: "A", text: "email" },
+      { id: "B", text: "letter" },
+      { id: "C", text: "message" },
+      { id: "D", text: "internet" },
+      { id: "E", text: "website" },
+      { id: "F", text: "social media" },
+      { id: "G", text: "video call" },
+      { id: "H", text: "phone" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This electronic message is sent over the internet.",
+        answer: "A",
+        explanation: "Email is electronic message."
+      },
+      {
+        id: 2,
+        prompt: "This written message is sent on paper through mail.",
+        answer: "B",
+        explanation: "A letter is on paper."
+      },
+      {
+        id: 3,
+        prompt: "This short text is sent instantly to someone.",
+        answer: "C",
+        explanation: "A message is short text."
+      },
+      {
+        id: 4,
+        prompt: "This global network connects computers worldwide.",
+        answer: "D",
+        explanation: "The internet connects computers."
+      },
+      {
+        id: 5,
+        prompt: "These platforms let people share posts and photos.",
+        answer: "F",
+        explanation: "Social media shares content."
+      }
+    ]
+  },
+  {
+    id: 23,
+    theme: "Work",
+    title: "Work",
+    example: {
+      id: 0,
+      prompt: "This person employs workers and manages a company.",
+      answer: "H",
+      explanation: "A boss manages workers."
+    },
+    wordBank: [
+      { id: "A", text: "employee" },
+      { id: "B", text: "salary" },
+      { id: "C", text: "office" },
+      { id: "D", text: "meeting" },
+      { id: "E", text: "deadline" },
+      { id: "F", text: "project" },
+      { id: "G", text: "career" },
+      { id: "H", text: "boss" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This person works for a company or organization.",
+        answer: "A",
+        explanation: "An employee works for company."
+      },
+      {
+        id: 2,
+        prompt: "This regular payment is given to workers.",
+        answer: "B",
+        explanation: "Salary is regular payment."
+      },
+      {
+        id: 3,
+        prompt: "This place where people work has desks and computers.",
+        answer: "C",
+        explanation: "An office is workplace."
+      },
+      {
+        id: 4,
+        prompt: "This gathering discusses work topics.",
+        answer: "D",
+        explanation: "A meeting discusses work."
+      },
+      {
+        id: 5,
+        prompt: "This specific date is when work must be finished.",
+        answer: "E",
+        explanation: "A deadline is due date."
+      }
+    ]
+  },
+  {
+    id: 24,
+    theme: "Family",
+    title: "Family",
+    example: {
+      id: 0,
+      prompt: "This female parent gives birth to children.",
+      answer: "H",
+      explanation: "A mother is a female parent."
+    },
+    wordBank: [
+      { id: "A", text: "father" },
+      { id: "B", text: "brother" },
+      { id: "C", text: "sister" },
+      { id: "D", text: "grandparent" },
+      { id: "E", text: "cousin" },
+      { id: "F", text: "uncle" },
+      { id: "G", text: "aunt" },
+      { id: "H", text: "mother" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This male parent helps raise children.",
+        answer: "A",
+        explanation: "A father is male parent."
+      },
+      {
+        id: 2,
+        prompt: "This male sibling has the same parents as you.",
+        answer: "B",
+        explanation: "A brother is male sibling."
+      },
+      {
+        id: 3,
+        prompt: "This female sibling has the same parents as you.",
+        answer: "C",
+        explanation: "A sister is female sibling."
+      },
+      {
+        id: 4,
+        prompt: "This parent of your parent is an older generation.",
+        answer: "D",
+        explanation: "A grandparent is parent's parent."
+      },
+      {
+        id: 5,
+        prompt: "This child of your aunt or uncle is your relative.",
+        answer: "E",
+        explanation: "A cousin is relative."
+      }
+    ]
+  },
+  {
+    id: 25,
+    theme: "Friendship",
+    title: "Friendship",
+    example: {
+      id: 0,
+      prompt: "This person you like and trust is your companion.",
+      answer: "H",
+      explanation: "A friend is a companion."
+    },
+    wordBank: [
+      { id: "A", text: "trust" },
+      { id: "B", text: "loyalty" },
+      { id: "C", text: "help" },
+      { id: "D", text: "share" },
+      { id: "E", text: "support" },
+      { id: "F", text: "honesty" },
+      { id: "G", text: "respect" },
+      { id: "H", text: "friend" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This feeling means you believe someone is reliable.",
+        answer: "A",
+        explanation: "Trust is believing someone."
+      },
+      {
+        id: 2,
+        prompt: "This quality means staying faithful to friends.",
+        answer: "B",
+        explanation: "Loyalty is being faithful."
+      },
+      {
+        id: 3,
+        prompt: "This action is giving assistance when needed.",
+        answer: "C",
+        explanation: "Help is giving assistance."
+      },
+      {
+        id: 4,
+        prompt: "This action is giving something to others.",
+        answer: "D",
+        explanation: "Sharing is giving to others."
+      },
+      {
+        id: 5,
+        prompt: "This action is encouraging someone in difficult times.",
+        answer: "E",
+        explanation: "Support is encouraging others."
+      }
+    ]
+  },
+  {
+    id: 26,
+    theme: "Hobbies",
+    title: "Hobbies",
+    example: {
+      id: 0,
+      prompt: "People do this activity for enjoyment in free time.",
+      answer: "H",
+      explanation: "A hobby is enjoyable activity."
+    },
+    wordBank: [
+      { id: "A", text: "reading" },
+      { id: "B", text: "cooking" },
+      { id: "C", text: "gardening" },
+      { id: "D", text: "photography" },
+      { id: "E", text: "painting" },
+      { id: "F", text: "fishing" },
+      { id: "G", text: "hiking" },
+      { id: "H", text: "hobby" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This activity involves looking at books and understanding text.",
+        answer: "A",
+        explanation: "Reading is understanding text."
+      },
+      {
+        id: 2,
+        prompt: "This activity prepares food for eating.",
+        answer: "B",
+        explanation: "Cooking prepares food."
+      },
+      {
+        id: 3,
+        prompt: "This activity grows plants in a garden.",
+        answer: "C",
+        explanation: "Gardening grows plants."
+      },
+      {
+        id: 4,
+        prompt: "This activity takes pictures with a camera.",
+        answer: "D",
+        explanation: "Photography takes pictures."
+      },
+      {
+        id: 5,
+        prompt: "This activity walks in nature for exercise.",
+        answer: "G",
+        explanation: "Hiking walks in nature."
+      }
+    ]
+  },
+  {
+    id: 27,
+    theme: "Entertainment",
+    title: "Entertainment",
+    example: {
+      id: 0,
+      prompt: "People watch this on a screen at home or theater.",
+      answer: "H",
+      explanation: "A movie is watched on screen."
+    },
+    wordBank: [
+      { id: "A", text: "music" },
+      { id: "B", text: "game" },
+      { id: "C", text: "book" },
+      { id: "D", text: "theater" },
+      { id: "E", text: "concert" },
+      { id: "F", text: "show" },
+      { id: "G", text: "performance" },
+      { id: "H", text: "movie" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This sound art form people listen to for enjoyment.",
+        answer: "A",
+        explanation: "Music is sound art."
+      },
+      {
+        id: 2,
+        prompt: "This activity people play for fun and competition.",
+        answer: "B",
+        explanation: "A game is played for fun."
+      },
+      {
+        id: 3,
+        prompt: "This written work people read for enjoyment.",
+        answer: "C",
+        explanation: "A book is read for enjoyment."
+      },
+      {
+        id: 4,
+        prompt: "This place shows live performances on stage.",
+        answer: "D",
+        explanation: "A theater shows performances."
+      },
+      {
+        id: 5,
+        prompt: "This live event features musicians playing.",
+        answer: "E",
+        explanation: "A concert has musicians."
+      }
+    ]
+  },
+  {
+    id: 28,
+    theme: "Shopping",
+    title: "Shopping",
+    example: {
+      id: 0,
+      prompt: "This large store sells many different types of products.",
+      answer: "H",
+      explanation: "A supermarket sells products."
+    },
+    wordBank: [
+      { id: "A", text: "store" },
+      { id: "B", text: "mall" },
+      { id: "C", text: "market" },
+      { id: "D", text: "price" },
+      { id: "E", text: "discount" },
+      { id: "F", text: "receipt" },
+      { id: "G", text: "basket" },
+      { id: "H", text: "supermarket" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This place sells goods to customers.",
+        answer: "A",
+        explanation: "A store sells goods."
+      },
+      {
+        id: 2,
+        prompt: "This large building has many stores inside.",
+        answer: "B",
+        explanation: "A mall has many stores."
+      },
+      {
+        id: 3,
+        prompt: "This place where vendors sell goods outdoors.",
+        answer: "C",
+        explanation: "A market is outdoor selling."
+      },
+      {
+        id: 4,
+        prompt: "This amount of money is paid for something.",
+        answer: "D",
+        explanation: "Price is amount paid."
+      },
+      {
+        id: 5,
+        prompt: "This reduction makes items cheaper.",
+        answer: "E",
+        explanation: "Discount reduces price."
+      }
+    ]
+  },
+  {
+    id: 29,
+    theme: "Money",
+    title: "Money",
+    example: {
+      id: 0,
+      prompt: "This plastic card is used to pay for things.",
+      answer: "H",
+      explanation: "A credit card pays for things."
+    },
+    wordBank: [
+      { id: "A", text: "cash" },
+      { id: "B", text: "bank" },
+      { id: "C", text: "account" },
+      { id: "D", text: "savings" },
+      { id: "E", text: "loan" },
+      { id: "F", text: "debt" },
+      { id: "G", text: "budget" },
+      { id: "H", text: "credit card" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This paper money and coins are used for payment.",
+        answer: "A",
+        explanation: "Cash is paper money."
+      },
+      {
+        id: 2,
+        prompt: "This institution keeps money safe and lends money.",
+        answer: "B",
+        explanation: "A bank keeps money."
+      },
+      {
+        id: 3,
+        prompt: "This record shows money in and money out.",
+        answer: "C",
+        explanation: "An account records money."
+      },
+      {
+        id: 4,
+        prompt: "This money kept for future use.",
+        answer: "D",
+        explanation: "Savings is kept money."
+      },
+      {
+        id: 5,
+        prompt: "This plan helps manage spending.",
+        answer: "G",
+        explanation: "A budget manages spending."
+      }
+    ]
+  },
+  {
+    id: 30,
+    theme: "Time",
+    title: "Time",
+    example: {
+      id: 0,
+      prompt: "This device shows the current time.",
+      answer: "H",
+      explanation: "A clock shows time."
+    },
+    wordBank: [
+      { id: "A", text: "hour" },
+      { id: "B", text: "minute" },
+      { id: "C", text: "second" },
+      { id: "D", text: "day" },
+      { id: "E", text: "week" },
+      { id: "F", text: "month" },
+      { id: "G", text: "year" },
+      { id: "H", text: "clock" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This unit of time equals 60 minutes.",
+        answer: "A",
+        explanation: "An hour is 60 minutes."
+      },
+      {
+        id: 2,
+        prompt: "This unit of time equals 60 seconds.",
+        answer: "B",
+        explanation: "A minute is 60 seconds."
+      },
+      {
+        id: 3,
+        prompt: "This period has 24 hours of light and dark.",
+        answer: "D",
+        explanation: "A day is 24 hours."
+      },
+      {
+        id: 4,
+        prompt: "This period has 7 days.",
+        answer: "E",
+        explanation: "A week is 7 days."
+      },
+      {
+        id: 5,
+        prompt: "This period has 12 months.",
+        answer: "G",
+        explanation: "A year is 12 months."
+      }
+    ]
+  },
+  {
+    id: 31,
+    theme: "Emotions",
+    title: "Emotions",
+    example: {
+      id: 0,
+      prompt: "This feeling happens when something makes you laugh.",
+      answer: "H",
+      explanation: "Happiness is a positive feeling."
+    },
+    wordBank: [
+      { id: "A", text: "sadness" },
+      { id: "B", text: "anger" },
+      { id: "C", text: "fear" },
+      { id: "D", text: "love" },
+      { id: "E", text: "surprise" },
+      { id: "F", text: "excitement" },
+      { id: "G", text: "worry" },
+      { id: "H", text: "happiness" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This feeling occurs when something bad happens.",
+        answer: "A",
+        explanation: "Sadness is when bad happens."
+      },
+      {
+        id: 2,
+        prompt: "This strong feeling happens when you are upset.",
+        answer: "B",
+        explanation: "Anger is being upset."
+      },
+      {
+        id: 3,
+        prompt: "This feeling happens when you are afraid.",
+        answer: "C",
+        explanation: "Fear is being afraid."
+      },
+      {
+        id: 4,
+        prompt: "This strong feeling is for someone you care about.",
+        answer: "D",
+        explanation: "Love is caring feeling."
+      },
+      {
+        id: 5,
+        prompt: "This feeling happens when something unexpected occurs.",
+        answer: "E",
+        explanation: "Surprise is unexpected."
+      }
+    ]
+  },
+  {
+    id: 32,
+    theme: "Dreams",
+    title: "Dreams",
+    example: {
+      id: 0,
+      prompt: "These images and feelings happen during sleep.",
+      answer: "H",
+      explanation: "Dreams occur during sleep."
+    },
+    wordBank: [
+      { id: "A", text: "nightmare" },
+      { id: "B", text: "sleep" },
+      { id: "C", text: "bed" },
+      { id: "D", text: "alarm" },
+      { id: "E", text: "wake" },
+      { id: "F", text: "imagination" },
+      { id: "G", text: "memory" },
+      { id: "H", text: "dream" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This scary dream can make you afraid.",
+        answer: "A",
+        explanation: "A nightmare is scary dream."
+      },
+      {
+        id: 2,
+        prompt: "This rest state allows dreams to occur.",
+        answer: "B",
+        explanation: "Sleep allows dreams."
+      },
+      {
+        id: 3,
+        prompt: "This furniture is where you sleep and dream.",
+        answer: "C",
+        explanation: "A bed is for sleeping."
+      },
+      {
+        id: 4,
+        prompt: "This device wakes you from sleep.",
+        answer: "D",
+        explanation: "An alarm wakes you."
+      },
+      {
+        id: 5,
+        prompt: "This mental ability creates dream content.",
+        answer: "F",
+        explanation: "Imagination creates content."
+      }
+    ]
+  },
+  {
+    id: 33,
+    theme: "Memories",
+    title: "Memories",
+    example: {
+      id: 0,
+      prompt: "These are thoughts of past events in your mind.",
+      answer: "H",
+      explanation: "Memories are past thoughts."
+    },
+    wordBank: [
+      { id: "A", text: "remember" },
+      { id: "B", text: "forget" },
+      { id: "C", text: "photo" },
+      { id: "D", text: "diary" },
+      { id: "E", text: "childhood" },
+      { id: "F", text: "experience" },
+      { id: "G", text: "brain" },
+      { id: "H", text: "memory" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This action brings past thoughts to mind.",
+        answer: "A",
+        explanation: "Remember brings thoughts."
+      },
+      {
+        id: 2,
+        prompt: "This action loses past thoughts from mind.",
+        answer: "B",
+        explanation: "Forget loses thoughts."
+      },
+      {
+        id: 3,
+        prompt: "This image captures a moment to remember.",
+        answer: "C",
+        explanation: "A photo captures moments."
+      },
+      {
+        id: 4,
+        prompt: "This book records personal memories daily.",
+        answer: "D",
+        explanation: "A diary records memories."
+      },
+      {
+        id: 5,
+        prompt: "This organ stores memories in the body.",
+        answer: "G",
+        explanation: "The brain stores memories."
+      }
+    ]
+  },
+  {
+    id: 34,
+    theme: "Future",
+    title: "Future",
+    example: {
+      id: 0,
+      prompt: "This time has not happened yet.",
+      answer: "H",
+      explanation: "The future is time ahead."
+    },
+    wordBank: [
+      { id: "A", text: "plan" },
+      { id: "B", text: "goal" },
+      { id: "C", text: "hope" },
+      { id: "D", text: "prediction" },
+      { id: "E", text: "tomorrow" },
+      { id: "F", text: "next year" },
+      { id: "G", text: "career" },
+      { id: "H", text: "future" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This organized preparation helps achieve future aims.",
+        answer: "A",
+        explanation: "A plan prepares for future."
+      },
+      {
+        id: 2,
+        prompt: "This target you want to achieve in the future.",
+        answer: "B",
+        explanation: "A goal is a target."
+      },
+      {
+        id: 3,
+        prompt: "This positive feeling expects good things ahead.",
+        answer: "C",
+        explanation: "Hope expects good things."
+      },
+      {
+        id: 4,
+        prompt: "This statement guesses what will happen.",
+        answer: "D",
+        explanation: "A prediction guesses future."
+      },
+      {
+        id: 5,
+        prompt: "This day comes after today.",
+        answer: "E",
+        explanation: "Tomorrow is after today."
+      }
+    ]
+  },
+  {
+    id: 35,
+    theme: "Past",
+    title: "Past",
+    example: {
+      id: 0,
+      prompt: "This time has already happened.",
+      answer: "H",
+      explanation: "The past is time gone."
+    },
+    wordBank: [
+      { id: "A", text: "yesterday" },
+      { id: "B", text: "history" },
+      { id: "C", text: "ancestor" },
+      { id: "D", text: "tradition" },
+      { id: "E", text: "memory" },
+      { id: "F", text: "old" },
+      { id: "G", text: "ancient" },
+      { id: "H", text: "past" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This day was before today.",
+        answer: "A",
+        explanation: "Yesterday was before today."
+      },
+      {
+        id: 2,
+        prompt: "This study of past events and people.",
+        answer: "B",
+        explanation: "History studies past."
+      },
+      {
+        id: 3,
+        prompt: "This relative from earlier generations.",
+        answer: "C",
+        explanation: "An ancestor is from past."
+      },
+      {
+        id: 4,
+        prompt: "This custom has been done for many years.",
+        answer: "D",
+        explanation: "A tradition is old custom."
+      },
+      {
+        id: 5,
+        prompt: "This very old thing from long ago.",
+        answer: "G",
+        explanation: "Ancient is very old."
+      }
+    ]
+  },
+  {
+    id: 36,
+    theme: "Cities",
+    title: "Cities",
+    example: {
+      id: 0,
+      prompt: "This large urban area has many buildings and people.",
+      answer: "H",
+      explanation: "A city is urban area."
+    },
+    wordBank: [
+      { id: "A", text: "street" },
+      { id: "B", text: "building" },
+      { id: "C", text: "park" },
+      { id: "D", text: "traffic" },
+      { id: "E", text: "sidewalk" },
+      { id: "F", text: "neighborhood" },
+      { id: "G", text: "downtown" },
+      { id: "H", text: "city" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This road has vehicles and pedestrians.",
+        answer: "A",
+        explanation: "A street has vehicles."
+      },
+      {
+        id: 2,
+        prompt: "This structure has multiple floors for different uses.",
+        answer: "B",
+        explanation: "A building has floors."
+      },
+      {
+        id: 3,
+        prompt: "This green space has trees and grass for recreation.",
+        answer: "C",
+        explanation: "A park is green space."
+      },
+      {
+        id: 4,
+        prompt: "These vehicles moving on roads create congestion.",
+        answer: "D",
+        explanation: "Traffic is vehicle congestion."
+      },
+      {
+        id: 5,
+        prompt: "This area has homes and is part of a city.",
+        answer: "F",
+        explanation: "A neighborhood has homes."
+      }
+    ]
+  },
+  {
+    id: 37,
+    theme: "Countries",
+    title: "Countries",
+    example: {
+      id: 0,
+      prompt: "This nation has its own flag and government.",
+      answer: "H",
+      explanation: "A country is a nation."
+    },
+    wordBank: [
+      { id: "A", text: "capital" },
+      { id: "B", text: "border" },
+      { id: "C", text: "citizen" },
+      { id: "D", text: "culture" },
+      { id: "E", text: "language" },
+      { id: "F", text: "currency" },
+      { id: "G", text: "population" },
+      { id: "H", text: "country" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This main city is where the government is located.",
+        answer: "A",
+        explanation: "A capital is main city."
+      },
+      {
+        id: 2,
+        prompt: "This line separates one country from another.",
+        answer: "B",
+        explanation: "A border separates countries."
+      },
+      {
+        id: 3,
+        prompt: "This person legally belongs to a country.",
+        answer: "C",
+        explanation: "A citizen belongs to country."
+      },
+      {
+        id: 4,
+        prompt: "This system of communication is used in a country.",
+        answer: "E",
+        explanation: "Language is communication."
+      },
+      {
+        id: 5,
+        prompt: "This money system is used in a country.",
+        answer: "F",
+        explanation: "Currency is money system."
+      }
+    ]
+  },
+  {
+    id: 38,
+    theme: "Languages",
+    title: "Languages",
+    example: {
+      id: 0,
+      prompt: "This system of words allows people to communicate.",
+      answer: "H",
+      explanation: "Language is communication system."
+    },
+    wordBank: [
+      { id: "A", text: "word" },
+      { id: "B", text: "sentence" },
+      { id: "C", text: "grammar" },
+      { id: "D", text: "vocabulary" },
+      { id: "E", text: "alphabet" },
+      { id: "F", text: "writing" },
+      { id: "G", text: "speaking" },
+      { id: "H", text: "language" }
+    ]
+    ,
+    questions: [
+      {
+        id: 1,
+        prompt: "This unit of language has meaning.",
+        answer: "A",
+        explanation: "A word has meaning."
+      },
+      {
+        id: 2,
+        prompt: "This group of words expresses a complete thought.",
+        answer: "B",
+        explanation: "A sentence expresses thought."
+      },
+      {
+        id: 3,
+        prompt: "These rules govern how words are used correctly.",
+        answer: "C",
+        explanation: "Grammar governs language."
+      },
+      {
+        id: 4,
+        prompt: "This collection of words a person knows.",
+        answer: "D",
+        explanation: "Vocabulary is word collection."
+      },
+      {
+        id: 5,
+        prompt: "This set of letters represents sounds in a language.",
+        answer: "E",
+        explanation: "An alphabet has letters."
+      }
+    ]
+  },
+  {
+    id: 39,
+    theme: "Customs",
+    title: "Customs",
+    example: {
+      id: 0,
+      prompt: "This traditional practice is done by a group of people.",
+      answer: "H",
+      explanation: "A custom is traditional practice."
+    },
+    wordBank: [
+      { id: "A", text: "tradition" },
+      { id: "B", text: "celebration" },
+      { id: "C", text: "ceremony" },
+      { id: "D", text: "habit" },
+      { id: "E", text: "ritual" },
+      { id: "F", text: "festival" },
+      { id: "G", text: "culture" },
+      { id: "H", text: "custom" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This practice passed down through generations.",
+        answer: "A",
+        explanation: "A tradition is passed down."
+      },
+      {
+        id: 2,
+        prompt: "This happy event marks a special occasion.",
+        answer: "B",
+        explanation: "A celebration is happy event."
+      },
+      {
+        id: 3,
+        prompt: "This formal event follows specific procedures.",
+        answer: "C",
+        explanation: "A ceremony is formal event."
+      },
+      {
+        id: 4,
+        prompt: "This regular action done without thinking.",
+        answer: "D",
+        explanation: "A habit is regular action."
+      },
+      {
+        id: 5,
+        prompt: "This set of beliefs and practices of a group.",
+        answer: "G",
+        explanation: "Culture is group practices."
+      }
+    ]
+  },
+  {
+    id: 40,
+    theme: "Festivals",
+    title: "Festivals",
+    example: {
+      id: 0,
+      prompt: "This special event celebrates something important.",
+      answer: "H",
+      explanation: "A festival celebrates something."
+    },
+    wordBank: [
+      { id: "A", text: "music" },
+      { id: "B", text: "food" },
+      { id: "C", text: "dance" },
+      { id: "D", text: "parade" },
+      { id: "E", text: "fireworks" },
+      { id: "F", text: "costume" },
+      { id: "G", text: "decoration" },
+      { id: "H", text: "festival" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This sound art is performed at festivals.",
+        answer: "A",
+        explanation: "Music is performed."
+      },
+      {
+        id: 2,
+        prompt: "These dishes are prepared and eaten at festivals.",
+        answer: "B",
+        explanation: "Food is prepared."
+      },
+      {
+        id: 3,
+        prompt: "This movement performance happens at festivals.",
+        answer: "C",
+        explanation: "Dance is performed."
+      },
+      {
+        id: 4,
+        prompt: "This public procession moves through streets.",
+        answer: "D",
+        explanation: "A parade is procession."
+      },
+      {
+        id: 5,
+        prompt: "These colorful displays light up the sky at night.",
+        answer: "E",
+        explanation: "Fireworks light up sky."
+      }
+    ]
+  },
+  {
+    id: 41,
+    theme: "Buildings",
+    title: "Buildings",
+    example: {
+      id: 0,
+      prompt: "This structure has walls, a roof, and rooms inside.",
+      answer: "H",
+      explanation: "A building is a structure."
+    },
+    wordBank: [
+      { id: "A", text: "house" },
+      { id: "B", text: "apartment" },
+      { id: "C", text: "office" },
+      { id: "D", text: "school" },
+      { id: "E", text: "hospital" },
+      { id: "F", text: "store" },
+      { id: "G", text: "factory" },
+      { id: "H", text: "building" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This residential building is where families live.",
+        answer: "A",
+        explanation: "A house is for living."
+      },
+      {
+        id: 2,
+        prompt: "This residential unit is in a larger building.",
+        answer: "B",
+        explanation: "An apartment is a unit."
+      },
+      {
+        id: 3,
+        prompt: "This workplace building has desks and computers.",
+        answer: "C",
+        explanation: "An office is workplace."
+      },
+      {
+        id: 4,
+        prompt: "This educational building has classrooms.",
+        answer: "D",
+        explanation: "A school has classrooms."
+      },
+      {
+        id: 5,
+        prompt: "This production building makes products.",
+        answer: "G",
+        explanation: "A factory makes products."
+      }
+    ]
+  },
+  {
+    id: 42,
+    theme: "Monuments",
+    title: "Monuments",
+    example: {
+      id: 0,
+      prompt: "This structure is built to remember an important person or event.",
+      answer: "H",
+      explanation: "A monument remembers something."
+    },
+    wordBank: [
+      { id: "A", text: "statue" },
+      { id: "B", text: "memorial" },
+      { id: "C", text: "plaque" },
+      { id: "D", text: "tomb" },
+      { id: "E", text: "arch" },
+      { id: "F", text: "column" },
+      { id: "G", text: "obelisk" },
+      { id: "H", text: "monument" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This sculpture represents a person or animal.",
+        answer: "A",
+        explanation: "A statue is a sculpture."
+      },
+      {
+        id: 2,
+        prompt: "This structure honors people who died.",
+        answer: "B",
+        explanation: "A memorial honors dead."
+      },
+      {
+        id: 3,
+        prompt: "This metal plate has engraved text for remembrance.",
+        answer: "C",
+        explanation: "A plaque has engraved text."
+      },
+      {
+        id: 4,
+        prompt: "This curved structure spans an opening.",
+        answer: "E",
+        explanation: "An arch spans opening."
+      },
+      {
+        id: 5,
+        prompt: "This tall stone pillar has four sides.",
+        answer: "G",
+        explanation: "An obelisk is tall pillar."
+      }
+    ]
+  },
+  {
+    id: 43,
+    theme: "Museums",
+    title: "Museums",
+    example: {
+      id: 0,
+      prompt: "This place displays objects of art, history, or science.",
+      answer: "H",
+      explanation: "A museum displays objects."
+    },
+    wordBank: [
+      { id: "A", text: "exhibit" },
+      { id: "B", text: "artifact" },
+      { id: "C", text: "collection" },
+      { id: "D", text: "gallery" },
+      { id: "E", text: "curator" },
+      { id: "F", text: "visitor" },
+      { id: "G", text: "tour" },
+      { id: "H", text: "museum" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This display shows specific items to the public.",
+        answer: "A",
+        explanation: "An exhibit displays items."
+      },
+      {
+        id: 2,
+        prompt: "This historical object was made in the past.",
+        answer: "B",
+        explanation: "An artifact is historical."
+      },
+      {
+        id: 3,
+        prompt: "This group of related items is kept together.",
+        answer: "C",
+        explanation: "A collection is group of items."
+      },
+      {
+        id: 4,
+        prompt: "This room displays artworks or objects.",
+        answer: "D",
+        explanation: "A gallery displays items."
+      },
+      {
+        id: 5,
+        prompt: "This person manages and organizes museum collections.",
+        answer: "E",
+        explanation: "A curator manages collections."
+      }
+    ]
+  },
+  {
+    id: 44,
+    theme: "Libraries",
+    title: "Libraries",
+    example: {
+      id: 0,
+      prompt: "This place has many books for people to read and borrow.",
+      answer: "H",
+      explanation: "A library has books."
+    },
+    wordBank: [
+      { id: "A", text: "book" },
+      { id: "B", text: "shelf" },
+      { id: "C", text: "librarian" },
+      { id: "D", text: "catalog" },
+      { id: "E", text: "borrow" },
+      { id: "F", text: "return" },
+      { id: "G", text: "quiet" },
+      { id: "H", text: "library" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This written work has pages and a cover.",
+        answer: "A",
+        explanation: "A book has pages."
+      },
+      {
+        id: 2,
+        prompt: "This furniture holds books in a library.",
+        answer: "B",
+        explanation: "A shelf holds books."
+      },
+      {
+        id: 3,
+        prompt: "This person helps people find books in a library.",
+        answer: "C",
+        explanation: "A librarian helps find books."
+      },
+      {
+        id: 4,
+        prompt: "This list shows all books available in a library.",
+        answer: "D",
+        explanation: "A catalog lists books."
+      },
+      {
+        id: 5,
+        prompt: "This action takes a book from a library temporarily.",
+        answer: "E",
+        explanation: "Borrow takes book temporarily."
+      }
+    ]
+  },
+  {
+    id: 45,
+    theme: "Schools",
+    title: "Schools",
+    example: {
+      id: 0,
+      prompt: "This place is where students go to learn.",
+      answer: "H",
+      explanation: "A school is for learning."
+    },
+    wordBank: [
+      { id: "A", text: "classroom" },
+      { id: "B", text: "teacher" },
+      { id: "C", text: "student" },
+      { id: "D", text: "principal" },
+      { id: "E", text: "subject" },
+      { id: "F", text: "homework" },
+      { id: "G", text: "exam" },
+      { id: "H", text: "school" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This room has desks and a board for teaching.",
+        answer: "A",
+        explanation: "A classroom is for teaching."
+      },
+      {
+        id: 2,
+        prompt: "This person teaches students in a school.",
+        answer: "B",
+        explanation: "A teacher teaches students."
+      },
+      {
+        id: 3,
+        prompt: "This person learns in a school.",
+        answer: "C",
+        explanation: "A student learns."
+      },
+      {
+        id: 4,
+        prompt: "This person leads and manages a school.",
+        answer: "D",
+        explanation: "A principal manages school."
+      },
+      {
+        id: 5,
+        prompt: "This topic is studied in school like math or science.",
+        answer: "E",
+        explanation: "A subject is studied."
+      }
+    ]
+  },
+  {
+    id: 46,
+    theme: "Hospitals",
+    title: "Hospitals",
+    example: {
+      id: 0,
+      prompt: "This place treats sick and injured people.",
+      answer: "H",
+      explanation: "A hospital treats sick people."
+    },
+    wordBank: [
+      { id: "A", text: "doctor" },
+      { id: "B", text: "nurse" },
+      { id: "C", text: "patient" },
+      { id: "D", text: "medicine" },
+      { id: "E", text: "surgery" },
+      { id: "F", text: "emergency" },
+      { id: "G", text: "recovery" },
+      { id: "H", text: "hospital" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This medical professional treats patients.",
+        answer: "A",
+        explanation: "A doctor treats patients."
+      },
+      {
+        id: 2,
+        prompt: "This medical professional cares for patients.",
+        answer: "B",
+        explanation: "A nurse cares for patients."
+      },
+      {
+        id: 3,
+        prompt: "This person receives medical treatment.",
+        answer: "C",
+        explanation: "A patient receives treatment."
+      },
+      {
+        id: 4,
+        prompt: "This treatment cures illness or injury.",
+        answer: "D",
+        explanation: "Medicine cures illness."
+      },
+      {
+        id: 5,
+        prompt: "This urgent situation requires immediate medical care.",
+        answer: "F",
+        explanation: "Emergency is urgent."
+      }
+    ]
+  },
+  {
+    id: 47,
+    theme: "Restaurants",
+    title: "Restaurants",
+    example: {
+      id: 0,
+      prompt: "This place serves food to customers who eat there.",
+      answer: "H",
+      explanation: "A restaurant serves food."
+    },
+    wordBank: [
+      { id: "A", text: "menu" },
+      { id: "B", text: "waiter" },
+      { id: "C", text: "chef" },
+      { id: "D", text: "kitchen" },
+      { id: "E", text: "dish" },
+      { id: "F", text: "bill" },
+      { id: "G", text: "tip" },
+      { id: "H", text: "restaurant" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This list shows food and drinks available.",
+        answer: "A",
+        explanation: "A menu shows available food."
+      },
+      {
+        id: 2,
+        prompt: "This person serves food to customers.",
+        answer: "B",
+        explanation: "A waiter serves food."
+      },
+      {
+        id: 3,
+        prompt: "This person cooks food in a restaurant.",
+        answer: "C",
+        explanation: "A chef cooks food."
+      },
+      {
+        id: 4,
+        prompt: "This room is where food is prepared.",
+        answer: "D",
+        explanation: "A kitchen prepares food."
+      },
+      {
+        id: 5,
+        prompt: "This paper shows the cost of the meal.",
+        answer: "F",
+        explanation: "A bill shows cost."
+      }
+    ]
+  },
+  {
+    id: 48,
+    theme: "Hotels",
+    title: "Hotels",
+    example: {
+      id: 0,
+      prompt: "This place provides rooms for travelers to stay overnight.",
+      answer: "H",
+      explanation: "A hotel provides rooms."
+    },
+    wordBank: [
+      { id: "A", text: "room" },
+      { id: "B", text: "bed" },
+      { id: "C", text: "reception" },
+      { id: "D", text: "lobby" },
+      { id: "E", text: "reservation" },
+      { id: "F", text: "key" },
+      { id: "G", text: "service" },
+      { id: "H", text: "hotel" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This space in a hotel is where guests sleep.",
+        answer: "A",
+        explanation: "A room is for sleeping."
+      },
+      {
+        id: 2,
+        prompt: "This furniture is for sleeping in a hotel room.",
+        answer: "B",
+        explanation: "A bed is for sleeping."
+      },
+      {
+        id: 3,
+        prompt: "This area is where guests check in and out.",
+        answer: "C",
+        explanation: "Reception is for check-in."
+      },
+      {
+        id: 4,
+        prompt: "This large entrance area welcomes guests.",
+        answer: "D",
+        explanation: "A lobby welcomes guests."
+      },
+      {
+        id: 5,
+        prompt: "This booking guarantees a room for a guest.",
+        answer: "E",
+        explanation: "A reservation guarantees room."
+      }
+    ]
+  },
+  {
+    id: 49,
+    theme: "Parks",
+    title: "Parks",
+    example: {
+      id: 0,
+      prompt: "This green public space has trees and grass for recreation.",
+      answer: "H",
+      explanation: "A park is green space."
+    },
+    wordBank: [
+      { id: "A", text: "bench" },
+      { id: "B", text: "path" },
+      { id: "C", text: "playground" },
+      { id: "D", text: "fountain" },
+      { id: "E", text: "garden" },
+      { id: "F", text: "statue" },
+      { id: "G", text: "picnic" },
+      { id: "H", text: "park" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This seat is for sitting in a park.",
+        answer: "A",
+        explanation: "A bench is for sitting."
+      },
+      {
+        id: 2,
+        prompt: "This walkway goes through a park.",
+        answer: "B",
+        explanation: "A path is walkway."
+      },
+      {
+        id: 3,
+        prompt: "This area has equipment for children to play.",
+        answer: "C",
+        explanation: "A playground has equipment."
+      },
+      {
+        id: 4,
+        prompt: "This water feature shoots water into the air.",
+        answer: "D",
+        explanation: "A fountain shoots water."
+      },
+      {
+        id: 5,
+        prompt: "This outdoor meal is eaten on the grass.",
+        answer: "G",
+        explanation: "A picnic is outdoor meal."
+      }
+    ]
+  },
+  {
+    id: 50,
+    theme: "Beaches",
+    title: "Beaches",
+    example: {
+      id: 0,
+      prompt: "This sandy shore is next to the ocean.",
+      answer: "H",
+      explanation: "A beach is sandy shore."
+    },
+    wordBank: [
+      { id: "A", text: "sand" },
+      { id: "B", text: "water" },
+      { id: "C", text: "sun" },
+      { id: "D", text: "wave" },
+      { id: "E", text: "shell" },
+      { id: "F", text: "umbrella" },
+      { id: "G", text: "towel" },
+      { id: "H", text: "beach" }
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "This small granular material covers the beach.",
+        answer: "A",
+        explanation: "Sand covers beach."
+      },
+      {
+        id: 2,
+        prompt: "This liquid fills the ocean and covers most of Earth.",
+        answer: "B",
+        explanation: "Water fills ocean."
+      },
+      {
+        id: 3,
+        prompt: "This bright star in the sky gives light and heat.",
+        answer: "C",
+        explanation: "The sun gives light."
+      },
+      {
+        id: 4,
+        prompt: "This moving water rises and falls in the ocean.",
+        answer: "D",
+        explanation: "Waves move in ocean."
+      },
+      {
+        id: 5,
+        prompt: "This hard protective covering comes from sea creatures.",
+        answer: "E",
+        explanation: "Shells are protective."
+      }
+    ]
+  }
+];
+
+// Populate exam selector
+function populateExamSelector() {
+  exams.forEach(exam => {
+    const option = document.createElement('option');
+    option.value = exam.id;
+    option.textContent = `Exam ${String(exam.id).padStart(2, '0')} - ${exam.theme}`;
+    el.examSelector.appendChild(option);
+  });
+}
+
+// Load exam
+function loadExam(examId) {
+  const exam = exams.find(e => e.id === parseInt(examId));
+  if (!exam) return;
+
+  // Reset state
+  state.currentExam = exam;
+  state.userAnswers = {};
+  state.answeredQuestions = new Set();
+  state.examFinished = false;
+  state.timeRemaining = 300;
+
+  // Hide result panel
+  el.resultPanel.classList.remove('active');
+
+  // Reset timer display
+  updateTimerDisplay();
+
+  // Render exam
+  renderExam(exam);
+
+  // Start timer
+  startTimer();
+}
+
+// Render exam
+function renderExam(exam) {
+  const container = el.exerciseWorkspace;
+  container.innerHTML = '';
+
+  // Create matching layout
+  const layout = document.createElement('div');
+  layout.className = 'matching-layout';
+
+  // Create descriptions column
+  const descriptionsColumn = document.createElement('div');
+  descriptionsColumn.className = 'matching-descriptions';
+
+  // Render Example 0
+  const exampleCard = createQuestionCard(exam.example, exam.wordBank, true);
+  descriptionsColumn.appendChild(exampleCard);
+
+  // Render questions 1-5
+  exam.questions.forEach(question => {
+    const questionCard = createQuestionCard(question, exam.wordBank, false);
+    descriptionsColumn.appendChild(questionCard);
+  });
+
+  // Create word bank column
+  const wordsColumn = document.createElement('div');
+  wordsColumn.className = 'matching-words-list';
+
+  const wordsTitle = document.createElement('div');
+  wordsTitle.className = 'matching-words-title';
+  wordsTitle.textContent = 'WORD BANK';
+  wordsColumn.appendChild(wordsTitle);
+
+  exam.wordBank.forEach(word => {
+    const wordItem = document.createElement('div');
+    wordItem.className = 'matching-word-item';
+    wordItem.id = `word-${word.id}`;
+    wordItem.textContent = `${word.id}. ${word.text}`;
+    wordsColumn.appendChild(wordItem);
+  });
+
+  layout.appendChild(descriptionsColumn);
+  layout.appendChild(wordsColumn);
+  container.appendChild(layout);
+}
+
+// Create question card
+function createQuestionCard(question, wordBank, isExample) {
+  const card = document.createElement('div');
+  card.className = `matching-desc-card ${isExample ? 'example' : ''}`;
+
+  const num = document.createElement('div');
+  num.className = `matching-num ${isExample ? 'example' : ''}`;
+  num.textContent = isExample ? '0' : question.id;
+
+  const text = document.createElement('div');
+  text.className = 'matching-text';
+  text.textContent = question.prompt;
+
+  const select = document.createElement('select');
+  select.className = 'matching-select';
+  select.disabled = isExample;
+
+  // Add options
+  wordBank.forEach(word => {
+    const option = document.createElement('option');
+    option.value = word.id;
+    option.textContent = `${word.id}. ${word.text}`;
+    select.appendChild(option);
+  });
+
+  // Pre-select answer for example
+  if (isExample) {
+    select.value = question.answer;
+  } else {
+    select.addEventListener('change', (e) => handleAnswer(question.id, e.target.value, select, question.answer));
+  }
+
+  card.appendChild(num);
+  card.appendChild(text);
+  card.appendChild(select);
+
+  return card;
+}
+
+// Handle answer
+function handleAnswer(questionId, selectedValue, selectElement, correctAnswer) {
+  if (state.answeredQuestions.has(questionId) || state.examFinished) {
+    return;
+  }
+
+  state.answeredQuestions.add(questionId);
+  state.userAnswers[questionId] = selectedValue;
+  selectElement.disabled = true;
+
+  const isCorrect = selectedValue === correctAnswer;
+
+  if (isCorrect) {
+    selectElement.classList.add('is-correct');
+  } else {
+    selectElement.classList.add('is-incorrect');
+  }
+
+  updateProgress();
+
+  // Check if all questions answered
+  if (state.answeredQuestions.size === 5) {
+    finishExam();
+  }
+}
+
+// Update progress
+function updateProgress() {
+  const answered = state.answeredQuestions.size;
+  const total = 5;
+  const percentage = (answered / total) * 100;
+
+  el.progressText.textContent = `${answered}/${total}`;
+  el.progressFill.style.width = `${percentage}%`;
+}
+
+// Timer functions
+function startTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+  }
+
+  state.timerInterval = setInterval(() => {
+    state.timeRemaining--;
+
+    updateTimerDisplay();
+
+    if (state.timeRemaining <= 0) {
+      finishExam();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const minutes = Math.floor(state.timeRemaining / 60);
+  const seconds = state.timeRemaining % 60;
+  const display = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+  el.timerDisplay.textContent = display;
+
+  // Update styling based on state
+  el.timerDisplay.classList.remove('warning', 'critical');
+  if (state.timeRemaining <= 30) {
+    el.timerDisplay.classList.add('critical');
+  } else if (state.timeRemaining <= 60) {
+    el.timerDisplay.classList.add('warning');
+  }
+}
+
+function stopTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+}
+
+// Finish exam
+function finishExam() {
+  if (state.examFinished) return;
+
+  state.examFinished = true;
+  stopTimer();
+
+  // Calculate results
+  calculateResults();
+
+  // Show result panel
+  el.resultPanel.classList.add('active');
+
+  // Scroll to results
+  el.resultPanel.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Calculate results
+function calculateResults() {
+  const exam = state.currentExam;
+  let correct = 0;
+  let incorrect = 0;
+
+  exam.questions.forEach(question => {
+    const userAnswer = state.userAnswers[question.id];
+    if (userAnswer === question.answer) {
+      correct++;
+    } else {
+      incorrect++;
+    }
+  });
+
+  const percentage = Math.round((correct / 5) * 100);
+  const timeUsed = 300 - state.timeRemaining;
+  const minutes = Math.floor(timeUsed / 60);
+  const seconds = timeUsed % 60;
+
+  // Update stats
+  el.statCorrect.textContent = correct;
+  el.statIncorrect.textContent = incorrect;
+  el.statPercentage.textContent = `${percentage}%`;
+  el.statTime.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  el.resultExamName.textContent = exam.theme;
+
+  // Update performance level
+  updatePerformanceLevel(percentage);
+
+  // Generate review
+  generateReview(exam);
+}
+
+// Update performance level
+function updatePerformanceLevel(percentage) {
+  el.performanceLevel.classList.remove('excellent', 'good', 'basic', 'needs-improvement');
+
+  if (percentage >= 90) {
+    el.performanceLevel.textContent = 'Excelente';
+    el.performanceLevel.classList.add('excellent');
+  } else if (percentage >= 70) {
+    el.performanceLevel.textContent = 'Bueno';
+    el.performanceLevel.classList.add('good');
+  } else if (percentage >= 50) {
+    el.performanceLevel.textContent = 'Básico';
+    el.performanceLevel.classList.add('basic');
+  } else {
+    el.performanceLevel.textContent = 'Debe mejorar';
+    el.performanceLevel.classList.add('needs-improvement');
+  }
+}
+
+// Generate review
+function generateReview(exam) {
+  el.reviewItems.innerHTML = '';
+
+  // Add example
+  const exampleReview = createReviewItem(exam.example, exam.wordBank, true);
+  el.reviewItems.appendChild(exampleReview);
+
+  // Add questions
+  exam.questions.forEach(question => {
+    const reviewItem = createReviewItem(question, exam.wordBank, false);
+    el.reviewItems.appendChild(reviewItem);
+  });
+}
+
+// Create review item
+function createReviewItem(question, wordBank, isExample) {
+  const item = document.createElement('div');
+  item.className = 'review-item';
+
+  if (isExample) {
+    item.classList.add('example');
+  } else {
+    const userAnswer = state.userAnswers[question.id];
+    if (userAnswer === question.answer) {
+      item.classList.add('correct');
+    } else {
+      item.classList.add('incorrect');
+    }
+  }
+
+  const number = document.createElement('div');
+  number.className = 'review-number';
+  number.textContent = isExample ? 'Example 0' : `Question ${question.id}`;
+
+  const questionText = document.createElement('div');
+  questionText.className = 'review-question';
+  questionText.textContent = question.prompt;
+
+  const answerDiv = document.createElement('div');
+  answerDiv.className = 'review-answer';
+
+  const correctWord = wordBank.find(w => w.id === question.answer);
+  const correctText = correctWord ? correctWord.text : question.answer;
+
+  if (isExample) {
+    answerDiv.innerHTML = `
+      <span><strong>Correct Answer:</strong> ${question.answer}. ${correctText}</span>
+      <span><strong>Status:</strong> Example (not scored)</span>
+    `;
+  } else {
+    const userAnswer = state.userAnswers[question.id];
+    const userWord = wordBank.find(w => w.id === userAnswer);
+    const userText = userWord ? userWord.text : userAnswer;
+    const isCorrect = userAnswer === question.answer;
+
+    answerDiv.innerHTML = `
+      <span><strong>Your Answer:</strong> ${userAnswer}. ${userText}</span>
+      <span><strong>Correct Answer:</strong> ${question.answer}. ${correctText}</span>
+      <span><strong>Status:</strong> ${isCorrect ? '✓ Correct' : '✗ Incorrect'}</span>
+    `;
+  }
+
+  const explanation = document.createElement('div');
+  explanation.className = 'review-explanation';
+  explanation.textContent = question.explanation;
+
+  item.appendChild(number);
+  item.appendChild(questionText);
+  item.appendChild(answerDiv);
+  item.appendChild(explanation);
+
+  return item;
+}
+
+// Export to PDF
+function exportToPDF() {
+  if (!state.currentExam) {
+    alert('Please complete an exam first.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const exam = state.currentExam;
+  let correct = 0;
+  exam.questions.forEach(q => {
+    if (state.userAnswers[q.id] === q.answer) correct++;
+  });
+  const percentage = Math.round((correct / 5) * 100);
+  const timeUsed = 300 - state.timeRemaining;
+  const minutes = Math.floor(timeUsed / 60);
+  const seconds = timeUsed % 60;
+
+  // Title
+  doc.setFontSize(20);
+  doc.text('Exam Engine Part 1 - Matching', 20, 20);
+  doc.setFontSize(14);
+  doc.text('Saber 11 English Practice', 20, 30);
+
+  // Exam info
+  doc.setFontSize(12);
+  doc.text(`Exam: ${exam.theme}`, 20, 45);
+  doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 55);
+  doc.text(`Score: ${correct}/5 (${percentage}%)`, 20, 65);
+  doc.text(`Time: ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`, 20, 75);
+
+  // Performance level
+  let performance = '';
+  if (percentage >= 90) performance = 'Excelente';
+  else if (percentage >= 70) performance = 'Bueno';
+  else if (percentage >= 50) performance = 'Básico';
+  else performance = 'Debe mejorar';
+
+  doc.text(`Performance: ${performance}`, 20, 85);
+
+  // Review
+  doc.setFontSize(14);
+  doc.text('Review:', 20, 100);
+
+  let y = 115;
+  doc.setFontSize(10);
+
+  // Example
+  doc.setFont(undefined, 'bold');
+  doc.text('Example 0:', 20, y);
+  y += 7;
+  doc.setFont(undefined, 'normal');
+  doc.text(exam.example.prompt, 25, y);
+  y += 7;
+  const exampleWord = exam.wordBank.find(w => w.id === exam.example.answer);
+  doc.text(`Answer: ${exam.example.answer}. ${exampleWord ? exampleWord.text : exam.example.answer}`, 25, y);
+  y += 12;
+
+  // Questions
+  exam.questions.forEach(question => {
+    doc.setFont(undefined, 'bold');
+    doc.text(`Question ${question.id}:`, 20, y);
+    y += 7;
+    doc.setFont(undefined, 'normal');
+    doc.text(question.prompt, 25, y);
+    y += 7;
+
+    const userAnswer = state.userAnswers[question.id];
+    const userWord = exam.wordBank.find(w => w.id === userAnswer);
+    const correctWord = exam.wordBank.find(w => w.id === question.answer);
+    const isCorrect = userAnswer === question.answer;
+
+    doc.text(`Your Answer: ${userAnswer}. ${userWord ? userWord.text : userAnswer}`, 25, y);
+    y += 5;
+    doc.text(`Correct Answer: ${question.answer}. ${correctWord ? correctWord.text : question.answer}`, 25, y);
+    y += 5;
+    doc.text(`Status: ${isCorrect ? 'Correct' : 'Incorrect'}`, 25, y);
+    y += 10;
+
+    if (y > 270) {
+      doc.addPage();
+      y = 20;
+    }
+  });
+
+  doc.save(`exam-part1-${exam.theme.toLowerCase()}.pdf`);
+}
+
+// New exam
+function newExam() {
+  stopTimer();
+  state.currentExam = null;
+  state.userAnswers = {};
+  state.answeredQuestions = new Set();
+  state.examFinished = false;
+  state.timeRemaining = 300;
+
+  el.examSelector.value = '';
+  el.exerciseWorkspace.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 40px;"><p>Selecciona un examen para comenzar</p></div>';
+  el.resultPanel.classList.remove('active');
+  updateTimerDisplay();
+  updateProgress();
+}
+
+// Theme toggle
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.body.className = `theme-slate-${state.theme}`;
+  el.btnTheme.textContent = state.theme === 'dark' ? '🌙' : '☀️';
+}
+
+// Event listeners
+el.examSelector.addEventListener('change', (e) => {
+  if (e.target.value) {
+    loadExam(e.target.value);
+  }
+});
+
+el.btnTheme.addEventListener('click', toggleTheme);
+el.btnNewExam.addEventListener('click', newExam);
+el.btnExportPdf.addEventListener('click', exportToPDF);
+
+// Initialize
+function init() {
+  populateExamSelector();
+  updateTimerDisplay();
+  updateProgress();
+}
+
+init();
+  </script>
+</body>
+</html>
